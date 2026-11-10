@@ -1,0 +1,16 @@
+{
+  "name": "als-decode",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "als": "./src/cli.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^26.6.6"
+  }
+}
