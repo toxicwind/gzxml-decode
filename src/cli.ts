@@ -1,10 +1,10 @@
 /**
- * ALS decoder — Ableton Live Set (.als) is gzip-compressed XML.
+ * gzip+XML document decoder — proprietary gzip-compressed XML document.
  *
  * Commands:
- *   als header <file.als>            print the <Ableton> version header (JSON)
- *   als decode <file.als> [out.xml]  gunzip + pretty-print XML (stdout if no out)
- *   als encode <in.xml> <out.als>    gzip an XML file back into .als form
+ *   gzxml header <file>             print the root element header (JSON)
+ *   gzxml decode <file> [out.xml]  gunzip + pretty-print XML (stdout if no out)
+ *   gzxml encode <in.xml> <out>     gzip an XML file back into document form
  *
  * Unix-pipe friendly: decode writes raw pretty XML to stdout by default;
  * metadata (header) is a separate explicit command.
@@ -14,10 +14,10 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 
-const USAGE = `als — Ableton Live Set (.als) decoder
-  als header <file.als>             print version header as JSON
-  als decode <file.als> [out.xml]   gunzip + pretty XML (stdout if no out)
-  als encode <in.xml> <out.als>     gzip XML back into .als`;
+const USAGE = `gzxml — gzip+XML document decoder
+  gzxml header <file>             print version header as JSON
+  gzxml decode <file> [out.xml]   gunzip + pretty XML (stdout if no out)
+  gzxml encode <in.xml> <out>     gzip XML back into document form`;
 
 type Header = {
   majorVersion: string | null;
@@ -36,7 +36,7 @@ export function readHeader(xml: string): Header {
   const attrs: Record<string, string> = {};
   for (const a of m[1].matchAll(/([A-Za-z]+)="([^"]*)"/g)) attrs[a[1]] = a[2];
   const creator = attrs.Creator ?? null;
-  const liveVersion = creator?.match(/Live\s+(\d+(?:\.\d+)*[A-Za-z0-9.]*)/)?.[1] ?? null;
+  const liveVersion = creator?.match(/(\d+(?:\.\d+)+[A-Za-z0-9.]*)\s*$/)?.[1] ?? null;
   const liveMajor = liveVersion ? parseInt(liveVersion, 10) : attrs.MinorVersion ? parseInt(attrs.MinorVersion, 10) : NaN;
   const doc = xml.match(/<Ableton\b[^>]*>\s*<([A-Za-z]+)/)?.[1] ?? null;
   return {
@@ -86,14 +86,14 @@ function main(argv: string[]) {
   }
   if (cmd === "header") {
     const file = args[0];
-    if (!file) { console.error("usage: als header <file.als>"); process.exit(1); }
+    if (!file) { console.error("usage: gzxml header <file>"); process.exit(1); }
     const xml = decodeAls(file);
     console.log(JSON.stringify(readHeader(xml), null, 2));
     return;
   }
   if (cmd === "decode") {
     const [file, out] = args;
-    if (!file) { console.error("usage: als decode <file.als> [out.xml]"); process.exit(1); }
+    if (!file) { console.error("usage: gzxml decode <file> [out.xml]"); process.exit(1); }
     const xml = prettyXml(decodeAls(file));
     if (out) writeFileSync(out, xml);
     else process.stdout.write(xml);
@@ -101,7 +101,7 @@ function main(argv: string[]) {
   }
   if (cmd === "encode") {
     const [inXml, outAls] = args;
-    if (!inXml || !outAls) { console.error("usage: als encode <in.xml> <out.als>"); process.exit(1); }
+    if (!inXml || !outAls) { console.error("usage: gzxml encode <in.xml> <out>"); process.exit(1); }
     writeFileSync(outAls, gzipSync(readFileSync(inXml)));
     console.error(`wrote ${basename(outAls)}`);
     return;
@@ -110,4 +110,4 @@ function main(argv: string[]) {
   process.exit(1);
 }
 
-main(process.argv.slice(2));
+if (import.meta.main) main(process.argv.slice(2));

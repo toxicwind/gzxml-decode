@@ -3,7 +3,7 @@ import { readHeader, prettyXml } from "../src/cli";
 import { gzipSync } from "node:zlib";
 
 const SAMPLE = `<?xml version="1.0" encoding="UTF-8"?>
-<Ableton MajorVersion="5" MinorVersion="12.0_12402" SchemaChangeCount="5" Creator="Ableton Live 12.4.16" Revision="abc">
+<Ableton MajorVersion="5" MinorVersion="12.0_12402" SchemaChangeCount="5" Creator="Vendor App 12.4.16" Revision="abc">
   <LiveSet>
     <NextPointeeId Value="1" />
   </LiveSet>
@@ -13,7 +13,7 @@ test("readHeader parses version fields", () => {
   const h = readHeader(SAMPLE);
   expect(h.majorVersion).toBe("5");
   expect(h.minorVersion).toBe("12.0_12402");
-  expect(h.creator).toBe("Ableton Live 12.4.16");
+  expect(h.creator).toBe("Vendor App 12.4.16");
   expect(h.liveVersion).toBe("12.4.16");
   expect(h.liveMajor).toBe(12);
   expect(h.documentType).toBe("LiveSet");
